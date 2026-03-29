@@ -1,0 +1,66 @@
+@startuml CarRental_Constraints
+
+skinparam backgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFACD
+skinparam noteBorderColor #000000
+
+title Car Rental Profile — Well-formedness Constraints (OCL)
+
+note as N1
+  **Stereotype: «RentalBooking»**
+  ──────────────────────────────────
+  [C1] self.startDate < self.endDate
+  
+  [C2] self.vehicle.status = VehicleStatus::Available
+  
+  [C3] self.payment.isAuthorized = true
+  
+  [C4] self.totalCost = 
+         self.vehicle.dailyRate * 
+         (self.endDate - self.startDate) - 
+         self.pricing.discountPercent
+  
+  [C5] Vehicle has no overlapping booking:
+       Booking.allInstances() -> forAll(b |
+         b <> self implies
+         NOT (b.startDate < self.endDate AND
+              b.endDate > self.startDate AND
+              b.vehicle = self.vehicle))
+end note
+
+note as N2
+  **Stereotype: «RentalVehicle»**
+  ──────────────────────────────────
+  [C6] self.status <> VehicleStatus::Maintenance 
+       implies self.maintenance -> isEmpty()
+  
+  [C7] self.status in 
+       {Available, Booked, Maintenance}
+  
+  [C8] self.dailyRate > 0
+end note
+
+note as N3
+  **Stereotype: «RentalCustomer»**
+  ──────────────────────────────────
+  [C9]  self.cnicNumber.size() = 15
+  
+  [C10] self.drivingLicense <> null
+  
+  [C11] self.isVerified = true
+        implies self.bookings -> notEmpty()
+end note
+
+note as N4
+  **Stereotype: «RentalPayment»**
+  ──────────────────────────────────
+  [C12] self.amount = 
+        self.booking.totalCost
+  
+  [C13] self.method in {Cash, Card}
+  
+  [C14] self.isAuthorized = true
+        before booking.startDate
+end note
+
+@enduml

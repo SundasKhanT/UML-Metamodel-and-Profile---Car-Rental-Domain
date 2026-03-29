@@ -1,0 +1,225 @@
+@startuml CarRental_Metamodel
+
+skinparam backgroundColor #FFFFFF
+skinparam class {
+    BackgroundColor #ADD8E6
+    BorderColor #000000
+    FontColor #000000
+    FontStyle Bold
+}
+skinparam ArrowColor #000000
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam TitleFontSize 0
+skinparam TitleFontStyle bold
+title Car Rental Domain — UML Metamodel
+
+
+
+'========== ABSTRACT BASE METACLASSES ==========
+abstract class NamedElement {
+    name : String [0..1]
+    visibility : VisibilityKind [0..1]
+    / qualifiedName : String [0..1]
+}
+
+abstract class TypedElement {
+}
+
+abstract class Classifier {
+    isAbstract : Boolean = false
+}
+
+abstract class StructuralFeature {
+    isReadOnly : Boolean = false
+}
+
+abstract class BehavioralFeature {
+}
+
+'========== DOMAIN METACLASSES ==========
+class Vehicle {
+    vehicleID : String
+    registrationNo : String
+    make : String
+    model : String
+    year : Integer
+    status : VehicleStatus
+    dailyRate : Real
+    fuelType : FuelType
+    transmission : TransmissionType
+    seatingCapacity : Integer
+}
+
+class Customer {
+    customerID : String
+    name : String
+    cnicNumber : String
+    phoneNumber : String
+    email : String [0..1]
+    drivingLicense : String
+    isVerified : Boolean = false
+}
+
+class Booking {
+    bookingID : String
+    startDate : Date
+    endDate : Date
+    / duration : Integer
+    totalCost : Real
+    bookingStatus : BookingStatus
+}
+
+class Payment {
+    paymentID : String
+    amount : Real
+    paymentMethod : PaymentMethod
+    paymentStatus : PaymentStatus
+    transactionDate : Date
+    isAuthorized : Boolean = false
+}
+
+class Maintenance {
+    maintenanceID : String
+    scheduledDate : Date
+    completionDate : Date [0..1]
+    description : String
+    technicianName : String
+    isComplete : Boolean = false
+}
+
+class PricingPolicy {
+    policyID : String
+    baseRate : Real
+    discountPercent : Real = 0
+    / calculatedCost : Real
+    validFrom : Date
+    validTo : Date
+}
+
+class Staff {
+    staffID : String
+    name : String
+    role : StaffRole
+    accessLevel : Integer
+}
+
+class Invoice {
+    invoiceID : String
+    issueDate : Date
+    totalAmount : Real
+    itemDetails : String
+}
+
+'========== ENUMERATIONS ==========
+enum VehicleStatus <<enumeration>> {
+    Available
+    Booked
+    Maintenance
+}
+
+enum PaymentMethod <<enumeration>> {
+    Cash
+    Card
+}
+
+enum PaymentStatus <<enumeration>> {
+    Pending
+    Authorized
+    Completed
+    Failed
+}
+
+enum BookingStatus <<enumeration>> {
+    Pending
+    Confirmed
+    Cancelled
+    Completed
+}
+
+enum FuelType <<enumeration>> {
+    Petrol
+    Diesel
+    Electric
+    Hybrid
+}
+
+enum TransmissionType <<enumeration>> {
+    Manual
+    Automatic
+}
+
+enum StaffRole <<enumeration>> {
+    Admin
+    Manager
+    Clerk
+}
+
+enum VisibilityKind <<enumeration>> {
+    public
+    private
+    protected
+    package
+}
+
+'========== INHERITANCE (from base metaclasses) ==========
+TypedElement <|-- NamedElement
+Classifier <|-- TypedElement
+StructuralFeature <|-- TypedElement
+BehavioralFeature <|-- NamedElement
+
+NamedElement <|-- Vehicle
+NamedElement <|-- Customer
+NamedElement <|-- Booking
+NamedElement <|-- Payment
+NamedElement <|-- Maintenance
+NamedElement <|-- PricingPolicy
+NamedElement <|-- Staff
+NamedElement <|-- Invoice
+
+'========== ASSOCIATIONS ==========
+Customer "1" -- "0..*" Booking : +makes\n{ordered}
+Booking "1..*" -right- "1" Vehicle : +assignedTo\n{subsets member}
+Booking "1" *-- "1" Payment : +hasPayment\n{subsets ownedElement}
+Vehicle "1" -- "0..*" Maintenance : +undergoes\n{ordered}
+PricingPolicy "0..1" -- "1..*" Vehicle : +appliesTo
+Staff "1" -- "0..*" Booking : +manages
+Payment "1" -- "0..1" Invoice : +generates\n{subsets ownedElement}
+
+'========== WELL-FORMEDNESS CONSTRAINTS ==========
+note bottom of Booking
+  **Well-formedness Rules:**
+  [1] startDate < endDate
+  [2] self.vehicle.status = VehicleStatus::Available
+  [3] self.payment.isAuthorized = true
+  [4] totalCost = vehicle.dailyRate *
+      duration - pricing.discountPercent
+  [5] No two bookings for the same vehicle
+      may have overlapping date ranges
+end note
+
+note right of Vehicle
+  **Constraint:**
+  status ∈ {Available, Booked, Maintenance}
+  status = Maintenance implies
+    bookings -> isEmpty()
+end note
+
+note right of Payment
+  **Constraint:**
+  amount = booking.totalCost
+  paymentMethod ∈ {Cash, Card}
+  isAuthorized = true before
+    booking.startDate
+end note
+
+note bottom of Customer
+  **Constraint:**
+  cnicNumber must be valid (not null)
+  drivingLicense must be valid (not null)
+  Data accessible only to Staff with
+    accessLevel >= 2
+end note
+
+@enduml

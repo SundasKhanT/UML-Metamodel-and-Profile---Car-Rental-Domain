@@ -1,0 +1,66 @@
+@startuml CarRental_InstanceOf
+
+skinparam backgroundColor #FFFFFF
+skinparam class {
+    BackgroundColor #ADD8E6
+    BorderColor #000000
+    FontColor #000000
+    FontStyle Bold
+}
+skinparam ArrowColor #000000
+skinparam classAttributeIconSize 0
+
+skinparam TitleFontSize 24
+skinparam TitleFontStyle bold
+title Car Rental — Metamodel Instance Relationship\n(Layer M2 → Layer M1)
+
+'=== LAYER M2: Metamodel elements (blue) ===
+package "Layer M2: Car Rental Metamodel" #F0F0FF {
+    class MM_Vehicle as "Vehicle" #ADD8E6 {
+        vehicleID : String
+        status : VehicleStatus
+        dailyRate : Real
+    }
+    class MM_Customer as "Customer" #ADD8E6 {
+        customerID : String
+        cnicNumber : String
+        drivingLicense : String
+    }
+    class MM_Booking as "Booking" #ADD8E6 {
+        bookingID : String
+        startDate : Date
+        endDate : Date
+        totalCost : Real
+    }
+}
+
+'=== LAYER M1: Concrete model elements (white with red border) ===
+package "Layer M1: Car Rental Model" #FFFFF0 {
+    class M1_Vehicle as "Toyota Corolla" #FFFFFF {
+        vehicleID = "VEH-005"
+        status = Available
+        dailyRate = 5000
+    }
+    class M1_Customer as "Ali Hassan" #FFFFFF {
+        customerID = "CUS-001"
+        cnicNumber = "37405-1234567-1"
+        drivingLicense = "DL-001"
+    }
+    class M1_Booking as "BK-001" #FFFFFF {
+        bookingID = "BK-001"
+        startDate = 2026-04-01
+        endDate = 2026-04-05
+        totalCost = 20000
+    }
+}
+
+'--- <<instanceOf>> links ---
+MM_Vehicle ..> M1_Vehicle : <<instanceOf>>
+MM_Customer ..> M1_Customer : <<instanceOf>>
+MM_Booking ..> M1_Booking : <<instanceOf>>
+
+'--- Association in M1 ---
+M1_Customer --> M1_Booking : makes
+M1_Booking --> M1_Vehicle : assignedTo
+
+@enduml

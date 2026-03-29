@@ -1,0 +1,157 @@
+@startuml CarRental_ProfileApplied
+
+skinparam backgroundColor #FFFFFF
+skinparam class {
+    BackgroundColor #ADD8E6
+    BorderColor #000000
+    FontColor #000000
+    FontStyle Bold
+}
+skinparam ArrowColor #000000
+skinparam classAttributeIconSize 0
+
+skinparam TitleFontSize 40
+skinparam defaultFontSize 16
+title Car Rental — Profile Applied to Model Classes\n(Stereotypes in Action)
+
+'===== STEREOTYPED CLASSES (profile applied) =====
+class Vehicle <<RentalVehicle>> {
+    - vehicleID : String
+    - registrationNo : String
+    - make : String
+    - model : String
+    - year : Integer
+    - status : VehicleStatus
+    - dailyRate : Real
+    - fuelType : FuelType
+    - transmission : TransmissionType
+    - seatingCapacity : Integer
+    - trackingEnabled : Boolean = true
+    + getAvailability() : Boolean
+    + updateStatus(s : VehicleStatus)
+    + calculateCost(days : Integer) : Real
+}
+
+class Customer <<RentalCustomer>> {
+    - customerID : String
+    - name : String
+    - cnicNumber : String
+    - phoneNumber : String
+    - email : String [0..1]
+    - drivingLicense : String
+    - isVerified : Boolean = false
+    + verify() : Boolean
+    + getBookingHistory() : List
+}
+
+class Booking <<RentalBooking>> {
+    - bookingID : String
+    - startDate : Date
+    - endDate : Date
+    - / duration : Integer
+    - totalCost : Real
+    - bookingStatus : BookingStatus
+    + confirm()
+    + cancel()
+    + modify(newStart:Date, newEnd:Date)
+}
+
+class Payment <<RentalPayment>> {
+    - paymentID : String
+    - amount : Real
+    - paymentMethod : PaymentMethod
+    - paymentStatus : PaymentStatus
+    - transactionDate : Date
+    - isAuthorized : Boolean = false
+    + authorize() : Boolean
+    + processPayment()
+    + generateInvoice() : Invoice
+}
+
+class Maintenance <<VehicleMaintenance>> {
+    - maintenanceID : String
+    - scheduledDate : Date
+    - completionDate : Date [0..1]
+    - description : String
+    - isPeriodic : Boolean = true
+    - blocksBooking : Boolean = true
+    + schedule()
+    + complete()
+}
+
+class PricingPolicy <<PricingPolicy>> {
+    - policyID : String
+    - baseRate : Real
+    - discountPercent : Real = 0
+    - isFixedAtBooking : Boolean = true
+    - / calculatedCost : Real
+    + applyTo(v : Vehicle)
+    + calculateCost(days : Integer) : Real
+}
+
+class Staff <<FleetStaff>> {
+    - staffID : String
+    - name : String
+    - role : StaffRole
+    - accessLevel : Integer
+    + login()
+    + manageBooking(b : Booking)
+    + generateReport() : Report
+}
+
+'===== ENUMERATIONS =====
+enum VehicleStatus <<enumeration>> {
+    Available
+    Booked
+    Maintenance
+}
+
+enum PaymentMethod <<enumeration>> {
+    Cash
+    Card
+}
+
+enum BookingStatus <<enumeration>> {
+    Pending
+    Confirmed
+    Cancelled
+    Completed
+}
+
+enum StaffRole <<enumeration>> {
+    Admin
+    Manager
+    Clerk
+}
+
+'===== ASSOCIATIONS =====
+Customer "1" -- "0..*" Booking : +makes\n{ordered}
+Booking "1..*" --  "1" Vehicle : +assignedTo\n<<ExclusiveBooking>>
+Booking "1" *-- "1" Payment : +hasPayment\n{subsets ownedElement}
+Vehicle "1" -- "0..*" Maintenance : +undergoes\n{ordered}
+PricingPolicy "0..1" -- "1..*" Vehicle : +appliesTo
+Staff "1" -- "0..*" Booking : +manages
+
+Vehicle -- VehicleStatus
+Payment -- PaymentMethod
+Booking -- BookingStatus
+Staff -- StaffRole
+
+'===== <<instanceOf>> links to show profile application =====
+note top of Vehicle
+  <<instanceOf>> «RentalVehicle»
+end note
+
+note top of Customer
+  <<instanceOf>> «RentalCustomer»
+end note
+
+note top of Booking
+  <<instanceOf>> «RentalBooking»
+end note
+
+note top of Payment
+  <<instanceOf>> «RentalPayment»
+end note
+
+@enduml

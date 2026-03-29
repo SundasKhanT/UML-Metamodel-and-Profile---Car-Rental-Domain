@@ -1,0 +1,161 @@
+@startuml CarRental_Profile
+
+top to bottom direction
+skinparam dpi 300
+
+skinparam backgroundColor #FFFFFF
+skinparam class {
+    BackgroundColor #ADD8E6
+    BorderColor #333333
+    FontColor #000000
+    FontStyle Bold
+}
+skinparam ArrowColor #444444
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam TitleFontSize 40
+skinparam defaultFontSize 16
+
+title Car Rental — UML Profile
+
+'================ META CLASSES =================
+package "UML Metaclasses" {
+    class UML_Class as "Class" #FFFFFF
+    class UML_Association as "Association" #FFFFFF
+    class UML_Property as "Property" #FFFFFF
+}
+
+'================ STEREOTYPES =================
+package "Core Stereotypes" {
+
+    class ST_Vehicle as "«stereotype»\n«RentalVehicle»" {
+        -- tagged values --
+        vehicleID : String
+        status : VehicleStatus
+        dailyRate : Real
+        fuelType : FuelType
+        transmission : TransmissionType
+        seatingCapacity : Integer
+        trackingEnabled : Boolean = true
+        --
+        -- constraints --
+        {status ∈ {Available, Booked, Maintenance}}
+        {dailyRate > 0}
+    }
+
+    class ST_Customer as "«stereotype»\n«RentalCustomer»" {
+        -- tagged values --
+        customerID : String
+        cnicNumber : String
+        drivingLicense : String
+        isVerified : Boolean = false
+        --
+        -- constraints --
+        {cnicNumber ≠ null}
+        {drivingLicense ≠ null}
+        {data: authorizedRolesOnly}
+    }
+
+    class ST_Booking as "«stereotype»\n«RentalBooking»" {
+        -- tagged values --
+        bookingID : String
+        startDate : Date
+        endDate : Date
+        totalCost : Real
+        bookingStatus : BookingStatus
+        --
+        -- constraints --
+        {startDate < endDate}
+        {vehicle.status = Available}
+        {payment.isAuthorized = true}
+        {totalCost = dailyRate × duration − discount}
+        {no overlapping bookings per vehicle}
+    }
+
+    class ST_Payment as "«stereotype»\n«RentalPayment»" {
+        -- tagged values --
+        paymentID : String
+        amount : Real
+        method : PaymentMethod
+        isAuthorized : Boolean = false
+        --
+        -- constraints --
+        {amount = booking.totalCost}
+        {method ∈ {Cash, Card}}
+        {isAuthorized before booking.startDate}
+    }
+}
+
+package "Support Stereotypes" {
+
+    class ST_Maintenance as "«stereotype»\n«VehicleMaintenance»" {
+        -- tagged values --
+        maintenanceID : String
+        scheduledDate : Date
+        isPeriodic : Boolean = true
+        blocksBooking : Boolean = true
+        --
+        -- constraints --
+        {vehicle.status = Maintenance}
+        {vehicle.bookings = empty while in maintenance}
+    }
+
+    class ST_Pricing as "«stereotype»\n«PricingPolicy»" {
+        -- tagged values --
+        policyID : String
+        baseRate : Real
+        discountPercent : Real = 0
+        isFixedAtBooking : Boolean = true
+        --
+        -- constraints --
+        {baseRate > 0}
+        {calculatedCost = baseRate × duration − discount}
+        {price fixed at time of booking}
+    }
+
+    class ST_Staff as "«stereotype»\n«FleetStaff»" {
+        -- tagged values --
+        staffID : String
+        role : StaffRole
+        accessLevel : Integer
+        --
+        -- constraints --
+        {accessLevel controls customer data visibility}
+        {role ∈ {Admin, Manager, Clerk}}
+    }
+
+    class ST_BookingLink as "«stereotype»\n«ExclusiveBooking»" {
+        -- tagged values --
+        isExclusive : Boolean = true
+        overlapAllowed : Boolean = false
+        --
+        -- constraints --
+        {exactly one Customer per Booking}
+        {exactly one Vehicle per Booking}
+    }
+}
+
+'================ LAYOUT CONTROL =================
+ST_Vehicle -down-> ST_Customer
+ST_Customer -down-> ST_Booking
+ST_Booking -down-> ST_Payment
+
+ST_Maintenance -down-> ST_Pricing
+ST_Pricing -down-> ST_Staff
+ST_Staff -down-> ST_BookingLink
+
+'================ EXTENSIONS =================
+ST_Vehicle -right-> UML_Class : <<extend>>
+ST_Customer -right-> UML_Class : <<extend>>
+ST_Booking -right-> UML_Class : <<extend>>
+ST_Payment -right-> UML_Class : <<extend>>
+ST_Maintenance -right-> UML_Class : <<extend>>
+ST_Pricing -right-> UML_Class : <<extend>>
+ST_Staff -right-> UML_Class : <<extend>>
+
+ST_BookingLink -right-> UML_Association : <<extend>>
+
+ST_BookingLink -right-> UML_Association : <<extend>>
+
+@enduml
